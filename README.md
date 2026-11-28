@@ -78,3 +78,21 @@ Mientras un escenario simulado está activo, `/premios`, `/premios/status` y
 `/decimo` pueden usarse antes de la fecha real para probar la app completa. El
 botón **Vaciar resultados dev** limpia la rama, la caché del lector y vuelve al
 estado no iniciado.
+
+## Métricas de uso
+
+La app envía lotes de acciones predefinidas a `POST /uso/eventos`. Se conservan
+contadores por día (hora peninsular española), plataforma y acción. El total
+representa acciones recibidas. Los lotes fallidos no se reenvían para evitar
+contarlos dos veces. La app no envía identificadores, búsquedas, datos de
+décimos ni el texto de «Más atributos» como parte de las métricas.
+
+Para activarlas, habilita Cloud Firestore, configura las credenciales del
+servidor con `USAGE_FIREBASE_SERVICE_ACCOUNT` (JSON) o credenciales de
+aplicación por defecto, y pon `USAGE_EVENTS_ENABLED=true`. Las colecciones
+`loteriapp-usage-dev` y `loteriapp-usage-pro` son de uso exclusivo del servidor.
+Las reglas de Firestore deben impedir el acceso directo desde clientes.
+
+Configura `USAGE_DASHBOARD_TOKEN` como secreto del servidor. El panel se abre
+en `/uso` con el usuario `loteriapp` y ese token como contraseña. Usa HTTPS
+fuera del entorno local. El informe permite consultar 7, 30 o 90 días.

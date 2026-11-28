@@ -1,0 +1,27 @@
+doctype html
+html(lang="es")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1")
+    title Uso de Loteriapp
+    link(rel="stylesheet", href="/stylesheets/usage-events.css")
+  body
+    main
+      header
+        h1 Uso de Loteriapp
+        p Veces que se ha usado cada función. Se cuenta cada acción recibida.
+        nav(aria-label="Periodo")
+          each period in periodOptions
+            a(href="?dias=" + period, aria-current=period === days ? "true" : null)= period + " días"
+      table
+        thead
+          tr
+            th(scope="col") Acción
+            each platform in columns
+              th(scope="col")= platform.name
+        tbody
+          each row in rows
+            tr
+              th(scope="row")= row.label
+              each count in row.counts
+                td= count
