@@ -1,0 +1,27 @@
+name: Mantener activo Heroku el día del sorteo
+
+on:
+  schedule:
+    # En diciembre, las 07:07 a 22:57 UTC son las 08:07 a 23:57 en Madrid.
+    - cron: '7,17,27,37,47,57 7-22 22 12 *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake-heroku:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Comprobar el servidor de producción
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" && "$(TZ=Europe/Madrid date +%F)" != "2026-12-22" ]]; then
+            exit 0
+          fi
+
+          curl --fail --silent --show-error \
+            --connect-timeout 10 --max-time 25 \
+            --retry 2 --retry-all-errors --retry-max-time 75 \
+            --output /dev/null --write-out 'Heroku HTTP %{http_code}\n' \
+            'https://loteriapp-1.herokuapp.com/favicon.ico'
