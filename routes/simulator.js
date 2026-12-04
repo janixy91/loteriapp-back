@@ -117,7 +117,6 @@ router.get("/api/state", function (req, res) {
     enabled: true,
     pushesEnabled: process.env.PUSH_NOTIFICATIONS_ENABLED === "true",
     pushesConfigured: Boolean(
-      process.env.ONESIGNAL_USER_AUTH_KEY &&
       process.env.ONESIGNAL_APP_AUTH_KEY &&
       process.env.ONESIGNAL_APP_ID &&
       process.env.ONESIGNAL_TEST_PLAYER_IDS

@@ -1,35 +1,9 @@
-var OneSignal = require("onesignal-node");
 var firebase = require("../../services/firebase");
 var getLegacySummary = require("../../services/lottery/rtveProvider")
   .getLegacySummary;
 var getDrawConfig = require("../../services/lottery/config").getDrawConfig;
 var firebaseResults = require("../../services/lottery/firebaseResults");
-
-var myClient = null;
-
-const getOneSignalClient = () => {
-  if (process.env.PUSH_NOTIFICATIONS_ENABLED !== "true") {
-    return null;
-  }
-  if (myClient) {
-    return myClient;
-  }
-
-  const userAuthKey = process.env.ONESIGNAL_USER_AUTH_KEY;
-  const appAuthKey = process.env.ONESIGNAL_APP_AUTH_KEY;
-  const appId = process.env.ONESIGNAL_APP_ID;
-  if (!userAuthKey || !appAuthKey || !appId) {
-    throw new Error(
-      "OneSignal está activado, pero faltan sus variables de configuración"
-    );
-  }
-
-  myClient = new OneSignal.Client({
-    userAuthKey: userAuthKey,
-    app: { appAuthKey: appAuthKey, appId: appId },
-  });
-  return myClient;
-};
+var sendPrizePush = require("../../services/lottery/sendPrizePush");
 
 const checkPremios = async function (type, options = {}) {
   const response = await getPremios(type, options);
@@ -341,63 +315,17 @@ const _checkNino = async (response, type) => {
   }
 };
 
-const _sendPush = (numberIndex, number, type) => {
-  return new Promise((resolve) => {
-    let client;
-    try {
-      client = getOneSignalClient();
-    } catch (error) {
-      console.error(error.message);
-      resolve();
-      return;
-    }
-    if (!client) {
-      console.log("OneSignal desactivado; no se envía", numberIndex);
-      resolve();
-      return;
-    }
+const _sendPush = async (numberIndex, number, type) => {
+  const heading = type === "navidad"
+    ? "¡HA SALIDO UN PREMIO DE LOTERIA DE NAVIDAD!"
+    : "¡HA SALIDO UN PREMIO DE LA LOTERIA DEL NIÑO!";
 
-    var firstNotification = new OneSignal.Notification({
-      contents: {
-        en: _getMessage(numberIndex, number),
-      },
-      headings: {
-        en:
-          type === "navidad"
-            ? "¡HA SALIDO UN PREMIO DE LOTERIA DE NAVIDAD!"
-            : "¡HA SALIDO UN PREMIO DE LA LOTERIA DEL NIÑO!",
-      },
-    });
-    if (process.env.environment === "pro") {
-      console.log("por pro");
-      firstNotification.postBody["included_segments"] = [
-        "Active Users",
-        "Inactive Users",
-      ];
-    } else {
-      console.log("por dev");
-      const testPlayerIds = (process.env.ONESIGNAL_TEST_PLAYER_IDS || "")
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean);
-      if (testPlayerIds.length === 0) {
-        console.log("OneSignal no tiene destinatarios de prueba configurados");
-        resolve();
-        return;
-      }
-      firstNotification.postBody["include_player_ids"] = testPlayerIds;
-    }
-
-    client.sendNotification(
-      firstNotification,
-      function (err, httpResponse, data) {
-        if (err) {
-          console.log(err);
-        }
-        resolve();
-      }
-    );
-  });
+  try {
+    const messageId = await sendPrizePush(heading, _getMessage(numberIndex, number));
+    if (messageId) console.log("Aviso de premio enviado a OneSignal:", messageId);
+  } catch (error) {
+    console.error("No se pudo enviar el aviso de premio:", error.message);
+  }
 };
 
 const _createNumberInDataBase = (numberIndex, number, type) => {
